@@ -78,7 +78,7 @@ export const MAX_RESUME_BYTES = 5 * 1024 * 1024; // 5 MB
 export const ALLOWED_RESUME_EXTENSIONS = [".pdf", ".doc", ".docx"];
 
 // Returns an error message, or null if the file is acceptable.
-// The server will repeat this check in Milestone 5.
+// The server repeats this check (plus a file-contents check) in lib/resumeStorage.ts.
 export function checkResumeFile(file: { name: string; size: number } | null): string | null {
   if (!file || file.size === 0) return "Please choose a resume file to upload.";
   const name = file.name.toLowerCase();

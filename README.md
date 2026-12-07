@@ -56,7 +56,7 @@ Open http://localhost:3000 in your browser.
 - [x] Milestone 2: Static application form
 - [x] Milestone 3: PostgreSQL + Prisma
 - [x] Milestone 4: Submit application
-- [ ] Milestone 5: Resume upload
+- [x] Milestone 5: Resume upload
 - [ ] Milestone 6: Retrieve application
 - [ ] Milestone 7: Testing
 - [ ] Milestone 8: Cleanup and documentation

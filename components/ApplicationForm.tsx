@@ -72,7 +72,7 @@ export function ApplicationForm() {
     }
 
     // Step 2: send it to the backend. We send the FormData as-is, which
-    // also lets the resume file travel with it in Milestone 5.
+    // includes the resume file.
     setIsSubmitting(true);
     setErrors({});
     setFormMessage(null);
