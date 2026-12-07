@@ -9,15 +9,19 @@
 //      rules from lib/validation.ts, and check the resume file.
 //   3. If anything is wrong, we show an error summary at the top (and move
 //      keyboard focus to it) plus a message under each problem field.
-//   4. In Milestone 4 we will send valid data to the backend. For now we
-//      just show a message saying the form is valid.
+//   4. If everything is valid, we send the form to our backend at
+//      POST /api/applications. The backend checks everything AGAIN, saves it,
+//      and replies with the new application ID. Then we go to the
+//      confirmation page.
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   EMPLOYMENT_TYPES,
   EMPLOYMENT_TYPE_LABELS,
   US_STATES,
   checkResumeFile,
+  formDataToRaw,
   validateApplication,
   type FieldErrors,
 } from "@/lib/validation";
@@ -32,38 +36,62 @@ const yesNoOptions = [
 ];
 
 export function ApplicationForm() {
+  const router = useRouter();
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [isValid, setIsValid] = useState(false);
+  // A general message, such as "Something went wrong", not tied to one field.
+  const [formMessage, setFormMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   // A "ref" lets us reach the real HTML element, here to move focus to it.
   const summaryRef = useRef<HTMLDivElement>(null);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function showProblems(newErrors: FieldErrors, message: string | null) {
+    setErrors(newErrors);
+    setFormMessage(message);
+    // Move focus to the summary after React has redrawn the page.
+    requestAnimationFrame(() => summaryRef.current?.focus());
+  }
+
+  // "async" lets us use "await" to wait for the server's reply.
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     // Stop the browser from reloading the page, its default for forms.
     event.preventDefault();
+    if (isSubmitting) return; // ignore double clicks
 
     const formData = new FormData(event.currentTarget);
 
-    // Turn FormData into a plain object. Text inputs become strings.
-    const raw: Record<string, unknown> = {};
-    for (const [key, value] of formData.entries()) {
-      if (typeof value === "string") raw[key] = value;
-    }
-    // A checked checkbox sends "on"; an unchecked one sends nothing.
-    raw.certificationAccepted = formData.get("certificationAccepted") === "on";
-
-    const result = validateApplication(raw);
+    // Step 1: check in the browser first, for instant feedback.
+    const result = validateApplication(formDataToRaw(formData));
     const newErrors: FieldErrors = result.success ? {} : { ...result.errors };
-
     const resume = formData.get("resume");
     const resumeError = checkResumeFile(resume instanceof File ? resume : null);
     if (resumeError) newErrors.resume = resumeError;
 
-    setErrors(newErrors);
-    const ok = Object.keys(newErrors).length === 0;
-    setIsValid(ok);
+    if (Object.keys(newErrors).length > 0) {
+      showProblems(newErrors, null);
+      return;
+    }
 
-    // Move focus to the summary after React has redrawn the page.
-    requestAnimationFrame(() => summaryRef.current?.focus());
+    // Step 2: send it to the backend. We send the FormData as-is, which
+    // also lets the resume file travel with it in Milestone 5.
+    setIsSubmitting(true);
+    setErrors({});
+    setFormMessage(null);
+    try {
+      const response = await fetch("/api/applications", { method: "POST", body: formData });
+      const body = await response.json();
+
+      if (response.ok) {
+        // Success: go to the confirmation page, passing the new ID.
+        router.push(`/confirmation?id=${encodeURIComponent(body.id)}`);
+        return; // keep the button disabled while the next page loads
+      }
+      // The server found problems (status 400) or failed (status 500).
+      showProblems(body.errors ?? {}, body.message ?? "Something went wrong. Please try again.");
+    } catch {
+      // fetch itself failed: no internet, or the server is not running.
+      showProblems({}, "We could not reach the server. Check your connection and try again.");
+    }
+    setIsSubmitting(false);
   }
 
   const errorEntries = Object.entries(errors);
@@ -76,29 +104,25 @@ export function ApplicationForm() {
       {/* Error summary or success message. tabIndex={-1} lets us focus it
           from code without adding it to the normal Tab order. */}
       <div ref={summaryRef} tabIndex={-1} className="focus:outline-none">
-        {errorEntries.length > 0 && (
+        {(formMessage || errorEntries.length > 0) && (
           <div role="alert" className="rounded-lg border-2 border-red-700 bg-red-50 p-4">
             <h2 className="text-lg font-bold text-red-900">
-              Please fix {errorEntries.length === 1 ? "1 problem" : `${errorEntries.length} problems`}:
+              {errorEntries.length > 0
+                ? `Please fix ${errorEntries.length === 1 ? "1 problem" : `${errorEntries.length} problems`}:`
+                : formMessage}
             </h2>
-            <ul className="mt-2 list-disc space-y-1 pl-6">
-              {errorEntries.map(([field, message]) => (
-                <li key={field}>
-                  {/* Each link jumps to the field with the problem. */}
-                  <a href={`#${field}`} className="text-red-900 underline">
-                    {message}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {isValid && (
-          <div role="status" className="rounded-lg border-2 border-green-700 bg-green-50 p-4">
-            <h2 className="text-lg font-bold text-green-900">Everything looks good.</h2>
-            <p className="text-green-900">
-              Sending the application to the server will be added in Milestone 4.
-            </p>
+            {errorEntries.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-6">
+                {errorEntries.map(([field, message]) => (
+                  <li key={field}>
+                    {/* Each link jumps to the field with the problem. */}
+                    <a href={`#${field}`} className="text-red-900 underline">
+                      {message}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </div>
@@ -178,9 +202,10 @@ export function ApplicationForm() {
 
       <button
         type="submit"
-        className="w-full rounded-lg bg-blue-700 px-6 py-3 text-lg font-semibold text-white hover:bg-blue-800 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-900 sm:w-auto"
+        disabled={isSubmitting}
+        className="w-full disabled:cursor-wait disabled:opacity-70 rounded-lg bg-blue-700 px-6 py-3 text-lg font-semibold text-white hover:bg-blue-800 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-900 sm:w-auto"
       >
-        Submit Application
+        {isSubmitting ? "Submitting..." : "Submit Application"}
       </button>
     </form>
   );

@@ -167,3 +167,19 @@ export function validateApplication(raw: Record<string, unknown>):
   }
   return { success: false, errors };
 }
+
+// Turns FormData (what a <form> sends) into a plain object that
+// validateApplication understands. Used by BOTH the browser and the server,
+// so they read the form in exactly the same way.
+export function formDataToRaw(formData: FormData): Record<string, unknown> {
+  const raw: Record<string, unknown> = {};
+  // Start every field as an empty string, so a field that is missing
+  // entirely gets the friendly "is required" message, not a technical one.
+  for (const key of Object.keys(applicationSchema.shape)) raw[key] = "";
+  for (const [key, value] of formData.entries()) {
+    if (typeof value === "string") raw[key] = value;
+  }
+  // A checked checkbox sends "on"; an unchecked one sends nothing at all.
+  raw.certificationAccepted = formData.get("certificationAccepted") === "on";
+  return raw;
+}
