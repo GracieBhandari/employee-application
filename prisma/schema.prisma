@@ -1,0 +1,82 @@
+// The Prisma schema describes our database tables in a simple language.
+// Prisma reads this file to:
+//   1. create migrations (SQL files that build or change the tables), and
+//   2. generate a TypeScript client so our code can read and write data
+//      with type checking, instead of writing SQL by hand.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// The three allowed employment types. An enum means the database itself
+// refuses any other value.
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+}
+
+// One row in this table = one submitted application.
+// "?" after a type means the field is optional (can be empty / NULL).
+model Application {
+  // Primary key: a random UUID generated automatically for each new row.
+  id String @id @default(uuid())
+
+  // Personal information
+  firstName   String
+  middleName  String?
+  lastName    String
+  // @db.Date stores only the date, with no time of day.
+  dateOfBirth DateTime @db.Date
+  email       String
+  phone       String
+
+  // Address
+  streetAddress String
+  apartment     String?
+  city          String
+  state         String
+  zipCode       String
+
+  // Position information
+  positionAppliedFor String
+  desiredStartDate   DateTime?      @db.Date
+  employmentType     EmploymentType
+  workAuthorized     Boolean
+
+  // Work history (optional in Version 1)
+  employerName        String?
+  jobTitle            String?
+  employmentStartDate DateTime? @db.Date
+  employmentEndDate   DateTime? @db.Date
+  // @db.Text allows long text with no length limit.
+  responsibilities    String?   @db.Text
+
+  // Education (optional in Version 1)
+  schoolName   String?
+  degree       String?
+  fieldOfStudy String?
+
+  // Resume: we store WHERE the file is, never the file itself.
+  resumeFileName    String
+  resumeStoragePath String
+
+  certificationAccepted Boolean
+
+  // Lower-case copies of the names, used for retrieving an application
+  // without caring about capital letters (Milestone 6).
+  firstNameNormalized String
+  lastNameNormalized  String
+
+  // Set automatically by the database / Prisma.
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // An index makes "find by name + date of birth" fast.
+  @@index([lastNameNormalized, firstNameNormalized, dateOfBirth])
+}

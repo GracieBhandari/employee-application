@@ -43,3 +43,10 @@ next-env.d.ts
 
 # uploaded resumes (local development only, never commit)
 /uploads/
+
+# Prisma generated client (rebuilt by "npx prisma generate")
+/lib/generated/prisma
+
+# file Next.js writes for AI coding tools
+AGENTS.md
+CLAUDE.md
