@@ -5,7 +5,7 @@ application, uploads a resume, and submits it. Everything is saved in a
 PostgreSQL database. Later, the candidate can retrieve the application with
 their First Name + Last Name + Date of Birth.
 
-**Live demo:** _coming soon_
+**Live demo:** [employee-application-smoky.vercel.app](https://employee-application-smoky.vercel.app)
 
 ![Home page](docs/screenshots/home.png)
 
@@ -48,7 +48,7 @@ their First Name + Last Name + Date of Birth.
 1. **Get the code and install the libraries**
 
    ```bash
-   git clone <your-repo-url> employee-application
+   git clone https://github.com/GracieBhandari/employee-application.git
    cd employee-application
    npm install
    ```
