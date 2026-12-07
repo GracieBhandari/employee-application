@@ -81,7 +81,7 @@ function fullPath(storagePath: string): string {
   return resolved;
 }
 
-// Reads a stored resume (used in Milestone 6 to let applicants open it).
+// Reads a stored resume (used by the resume download route).
 export async function readResume(storagePath: string): Promise<Buffer> {
   return readFile(fullPath(storagePath));
 }

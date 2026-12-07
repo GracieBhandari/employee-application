@@ -4,7 +4,7 @@
 import type { ApplicationInput } from "@/lib/validation";
 
 // Makes names comparable: "  María " and "maría" both become "maría".
-// Used when saving (Milestone 4) and when searching (Milestone 6), so both
+// Used when saving and when searching, so both
 // sides are always normalized the same way.
 export function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();

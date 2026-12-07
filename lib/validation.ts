@@ -152,6 +152,17 @@ export type ApplicationInput = z.infer<typeof applicationSchema>;
 // A map from field name to its error message, for showing errors in the form.
 export type FieldErrors = Partial<Record<string, string>>;
 
+// Turns Zod's list of problems into { fieldName: "message" }, keeping only
+// the first problem for each field so messages stay short.
+function toFieldErrors(error: z.ZodError): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const issue of error.issues) {
+    const field = String(issue.path[0]);
+    if (!errors[field]) errors[field] = issue.message;
+  }
+  return errors;
+}
+
 // Turns the raw form contents into either valid data or a list of errors.
 export function validateApplication(raw: Record<string, unknown>):
   | { success: true; data: ApplicationInput }
@@ -162,14 +173,7 @@ export function validateApplication(raw: Record<string, unknown>):
   for (const key of Object.keys(applicationSchema.shape)) withDefaults[key] = "";
   const result = applicationSchema.safeParse({ ...withDefaults, ...raw });
   if (result.success) return { success: true, data: result.data };
-
-  const errors: FieldErrors = {};
-  for (const issue of result.error.issues) {
-    const field = String(issue.path[0]);
-    // Keep only the first problem for each field so messages stay short.
-    if (!errors[field]) errors[field] = issue.message;
-  }
-  return { success: false, errors };
+  return { success: false, errors: toFieldErrors(result.error) };
 }
 
 // Turns FormData (what a <form> sends) into a plain object that
@@ -186,7 +190,7 @@ export function formDataToRaw(formData: FormData): Record<string, unknown> {
 }
 
 // ---------------------------------------------------------------------------
-// Rules for the "Retrieve My Application" lookup form (Milestone 6).
+// Rules for the "Retrieve My Application" lookup form.
 // ---------------------------------------------------------------------------
 export const retrieveSchema = z.object({
   firstName: requiredText("First name", 50),
@@ -203,11 +207,5 @@ export function validateRetrieve(raw: Record<string, unknown>):
   const withDefaults = { firstName: "", lastName: "", dateOfBirth: "", ...raw };
   const result = retrieveSchema.safeParse(withDefaults);
   if (result.success) return { success: true, data: result.data };
-
-  const errors: FieldErrors = {};
-  for (const issue of result.error.issues) {
-    const field = String(issue.path[0]);
-    if (!errors[field]) errors[field] = issue.message;
-  }
-  return { success: false, errors };
+  return { success: false, errors: toFieldErrors(result.error) };
 }
