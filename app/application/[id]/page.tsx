@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ACCESS_COOKIE_NAME, hasAccess } from "@/lib/access";
 import { publicApplicationFields } from "@/lib/applications";
@@ -18,6 +19,9 @@ export default async function ApplicationDetailsPage({
 }) {
   const { id } = await params;
   const cookieStore = await cookies();
+  // The access check reads the current time. io() tells Next.js to do that
+  // when someone visits, not ahead of time while building the page.
+  await io();
   const allowed = hasAccess(cookieStore.get(ACCESS_COOKIE_NAME)?.value, id);
 
   const application = allowed
