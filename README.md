@@ -19,7 +19,7 @@ Open http://localhost:3000 in your browser.
 ## Progress
 
 - [x] Milestone 1: Project setup and home page
-- [ ] Milestone 2: Static application form
+- [x] Milestone 2: Static application form
 - [ ] Milestone 3: PostgreSQL + Prisma
 - [ ] Milestone 4: Submit application
 - [ ] Milestone 5: Resume upload
