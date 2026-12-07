@@ -23,8 +23,9 @@ Requirements: Node.js 20.9 or newer, and PostgreSQL 14 or newer.
    CREATE DATABASE employee_application OWNER app_user;
    ```
 
-3. Copy `.env.example` to `.env` and put your user, password and database
-   name into `DATABASE_URL`. Never commit `.env`.
+3. Copy `.env.example` to `.env`. Put your user, password and database
+   name into `DATABASE_URL`, and set `ACCESS_TOKEN_SECRET` to a long random
+   string (the file shows a command that makes one). Never commit `.env`.
 
 4. Create the tables, then check the database connection:
 
@@ -40,6 +41,18 @@ Requirements: Node.js 20.9 or newer, and PostgreSQL 14 or newer.
    ```
 
 Open http://localhost:3000 in your browser.
+
+## Security note
+
+Looking up an application with First Name + Last Name + Date of Birth is
+fine for this learning project, but it is not strong enough for a real
+employment system, because other people may know those details. A real
+system should add a one-time code sent to the applicant's email, a secure
+access code, or a user account.
+
+After a successful lookup, the server gives the browser a signed,
+httpOnly cookie that allows viewing that one application and its resume
+for 30 minutes.
 
 ## Useful commands
 
@@ -57,6 +70,6 @@ Open http://localhost:3000 in your browser.
 - [x] Milestone 3: PostgreSQL + Prisma
 - [x] Milestone 4: Submit application
 - [x] Milestone 5: Resume upload
-- [ ] Milestone 6: Retrieve application
+- [x] Milestone 6: Retrieve application
 - [ ] Milestone 7: Testing
 - [ ] Milestone 8: Cleanup and documentation

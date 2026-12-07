@@ -183,3 +183,30 @@ export function formDataToRaw(formData: FormData): Record<string, unknown> {
   raw.certificationAccepted = formData.get("certificationAccepted") === "on";
   return raw;
 }
+
+// ---------------------------------------------------------------------------
+// Rules for the "Retrieve My Application" lookup form (Milestone 6).
+// ---------------------------------------------------------------------------
+export const retrieveSchema = z.object({
+  firstName: requiredText("First name", 50),
+  lastName: requiredText("Last name", 50),
+  dateOfBirth: requiredDate("Date of birth"),
+});
+
+export type RetrieveInput = z.infer<typeof retrieveSchema>;
+
+export function validateRetrieve(raw: Record<string, unknown>):
+  | { success: true; data: RetrieveInput }
+  | { success: false; errors: FieldErrors } {
+  // Missing fields count as empty, so the user sees "is required".
+  const withDefaults = { firstName: "", lastName: "", dateOfBirth: "", ...raw };
+  const result = retrieveSchema.safeParse(withDefaults);
+  if (result.success) return { success: true, data: result.data };
+
+  const errors: FieldErrors = {};
+  for (const issue of result.error.issues) {
+    const field = String(issue.path[0]);
+    if (!errors[field]) errors[field] = issue.message;
+  }
+  return { success: false, errors };
+}

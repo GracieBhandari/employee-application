@@ -69,3 +69,36 @@ export function toApplicationRecord(
     // createdAt and updatedAt are NOT here: the server sets them itself.
   };
 }
+
+// The fields we are willing to send back to an applicant. We leave out
+// internal details such as the resume's storage path and the normalized
+// names. Prisma's "select" fetches only these columns.
+export const publicApplicationFields = {
+  id: true,
+  firstName: true,
+  middleName: true,
+  lastName: true,
+  dateOfBirth: true,
+  email: true,
+  phone: true,
+  streetAddress: true,
+  apartment: true,
+  city: true,
+  state: true,
+  zipCode: true,
+  positionAppliedFor: true,
+  desiredStartDate: true,
+  employmentType: true,
+  workAuthorized: true,
+  employerName: true,
+  jobTitle: true,
+  employmentStartDate: true,
+  employmentEndDate: true,
+  responsibilities: true,
+  schoolName: true,
+  degree: true,
+  fieldOfStudy: true,
+  resumeFileName: true,
+  certificationAccepted: true,
+  createdAt: true,
+} as const;
