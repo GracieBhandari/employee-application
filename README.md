@@ -62,6 +62,21 @@ for 30 minutes.
 | `npm run db:migrate` | Apply database changes from `prisma/schema.prisma` |
 | `npm run db:studio` | Open Prisma Studio, a web page for browsing the database |
 | `npm run db:test` | Check that the app can write to and read from the database |
+| `npm test` | Run the unit and API tests (fast, no database needed) |
+| `npm run test:e2e` | Run the browser tests (needs the database; starts the app if it isn't running) |
+
+## Tests
+
+- `tests/unit/` checks small pieces on their own: validation rules, resume
+  checks, name normalizing, date handling and the access pass.
+- `tests/api/` calls the backend routes directly with a fake database, to
+  test missing fields, bad and oversized resumes, a database failure, and
+  successful and unsuccessful retrieval.
+- `tests/e2e/` uses Playwright to drive a real browser against the real
+  app and database: the full submit-and-retrieve flow, error messages,
+  blocked access, and keyboard-only use. It deletes the records it creates.
+
+The first time, install the browser Playwright uses: `npx playwright install chromium`.
 
 ## Progress
 
@@ -71,5 +86,5 @@ for 30 minutes.
 - [x] Milestone 4: Submit application
 - [x] Milestone 5: Resume upload
 - [x] Milestone 6: Retrieve application
-- [ ] Milestone 7: Testing
+- [x] Milestone 7: Testing
 - [ ] Milestone 8: Cleanup and documentation

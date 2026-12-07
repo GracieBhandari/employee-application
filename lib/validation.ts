@@ -156,7 +156,11 @@ export type FieldErrors = Partial<Record<string, string>>;
 export function validateApplication(raw: Record<string, unknown>):
   | { success: true; data: ApplicationInput }
   | { success: false; errors: FieldErrors } {
-  const result = applicationSchema.safeParse(raw);
+  // Start every field as an empty string, so a field that is missing
+  // entirely gets the friendly "is required" message, not a technical one.
+  const withDefaults: Record<string, unknown> = {};
+  for (const key of Object.keys(applicationSchema.shape)) withDefaults[key] = "";
+  const result = applicationSchema.safeParse({ ...withDefaults, ...raw });
   if (result.success) return { success: true, data: result.data };
 
   const errors: FieldErrors = {};
@@ -173,9 +177,6 @@ export function validateApplication(raw: Record<string, unknown>):
 // so they read the form in exactly the same way.
 export function formDataToRaw(formData: FormData): Record<string, unknown> {
   const raw: Record<string, unknown> = {};
-  // Start every field as an empty string, so a field that is missing
-  // entirely gets the friendly "is required" message, not a technical one.
-  for (const key of Object.keys(applicationSchema.shape)) raw[key] = "";
   for (const [key, value] of formData.entries()) {
     if (typeof value === "string") raw[key] = value;
   }
