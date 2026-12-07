@@ -78,6 +78,17 @@ export function ApplicationForm() {
     setFormMessage(null);
     try {
       const response = await fetch("/api/applications", { method: "POST", body: formData });
+
+      // 413 means "too large". Some hosts (Vercel limits requests to about
+      // 4.5 MB) answer this before our code runs, without a JSON body.
+      if (response.status === 413) {
+        showProblems(
+          { resume: "This file is too large for the server. Please choose a resume under 4 MB." },
+          "Please correct the highlighted fields.",
+        );
+        setIsSubmitting(false);
+        return;
+      }
       const body = await response.json();
 
       if (response.ok) {

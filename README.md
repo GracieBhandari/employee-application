@@ -1,12 +1,28 @@
 # Employee Application System
 
-A beginner full-stack web app. A candidate fills out an employment
+A full-stack job application web app. A candidate fills out an employment
 application, uploads a resume, and submits it. Everything is saved in a
 PostgreSQL database. Later, the candidate can retrieve the application with
 their First Name + Last Name + Date of Birth.
 
-Built with **Next.js** (App Router), **TypeScript**, **Tailwind CSS**,
-**Prisma** and **PostgreSQL**, tested with **Vitest** and **Playwright**.
+**Live demo:** _coming soon_
+
+![Home page](docs/screenshots/home.png)
+
+| Validation errors | Confirmation | Retrieved application | Mobile |
+| --- | --- | --- | --- |
+| ![Form with validation errors](docs/screenshots/validation-errors.png) | ![Confirmation page with application ID](docs/screenshots/confirmation.png) | ![Read-only application details](docs/screenshots/application-details.png) | ![Form on a phone](docs/screenshots/mobile.png) |
+
+## Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS |
+| Backend | Next.js API routes, Zod validation (shared by browser and server) |
+| Database | PostgreSQL with Prisma ORM and migrations |
+| File storage | Private Vercel Blob store in production, local `uploads/` folder in development |
+| Testing | Vitest (unit and API tests), Playwright (browser tests), axe-core (accessibility) |
+| Hosting | Vercel, with a Neon PostgreSQL database |
 
 ## Features
 
@@ -16,7 +32,7 @@ Built with **Next.js** (App Router), **TypeScript**, **Tailwind CSS**,
 - Validation in the browser **and** on the server, with clear messages
   linked to each field
 - Resume upload (PDF, DOC, DOCX, up to 5 MB), checked by extension, size and
-  real file contents, stored under a random file name
+  real file contents, stored under a random file name in private storage
 - Confirmation page with a unique application ID
 - Lookup by name and date of birth (not case-sensitive), showing the
   application read-only with a resume download
@@ -83,6 +99,7 @@ Built with **Next.js** (App Router), **TypeScript**, **Tailwind CSS**,
 | --- | --- |
 | `npm run dev` | Start the app at http://localhost:3000 |
 | `npm run build` | Build for production (also checks for errors) |
+| `npm run vercel-build` | What Vercel runs: applies database migrations, then builds |
 | `npm run lint` | Check the code for common mistakes |
 | `npm run db:migrate` | Apply database changes from `prisma/schema.prisma` |
 | `npm run db:studio` | Open Prisma Studio, a web page for browsing the database |
@@ -105,8 +122,9 @@ Before the first `npm run test:e2e`, install the browser Playwright uses:
    SELECT id, "firstName", "lastName", "resumeFileName", "resumeStoragePath", "createdAt"
    FROM "Application" ORDER BY "createdAt" DESC LIMIT 1;
    ```
-   The resume itself is in the `uploads/` folder under the name shown in
-   `resumeStoragePath`.
+   On your computer, the resume itself is in the `uploads/` folder under the
+   name shown in `resumeStoragePath`. On Vercel it is in the private Blob
+   store under that name.
 5. Go back to the home page and click **Retrieve My Application**.
 6. Enter the same first name, last name and date of birth, then click
    **Find My Application**. The application appears read-only, with a link
@@ -117,7 +135,8 @@ Before the first `npm run test:e2e`, install the browser Playwright uses:
 ```
 Browser (React form)  --fetch-->  API route (Next.js server)  --Prisma-->  PostgreSQL
                                         |
-                                        +--> uploads/ folder (resume files)
+                                        +--> resume files: uploads/ folder (local)
+                                                         or private Vercel Blob (online)
 ```
 
 The browser never talks to the database directly. It sends requests to
@@ -149,13 +168,14 @@ components/
 lib/
   validation.ts                     Validation rules (shared by browser and server)
   applications.ts                   Converts form data to database records
-  resumeStorage.ts                  Checks, saves and reads resume files
+  resumeStorage.ts                  Checks, saves and reads resume files (local folder or Vercel Blob)
   access.ts                         Signed access cookie for viewing an application
   prisma.ts                         Shared database client
   format.ts                         Date and label formatting
 prisma/
   schema.prisma                     Database table definition
   migrations/                       SQL that creates the tables
+docs/screenshots/                   Images used in this README
 scripts/test-db.ts                  Database connection check
 tests/
   unit/                             Small, fast tests of single functions
@@ -165,6 +185,35 @@ tests/
 uploads/                            Uploaded resumes (local only, gitignored)
 .env.example                        Example settings (copy to .env)
 ```
+
+## Deploying to Vercel
+
+The live version runs on [Vercel](https://vercel.com) (free Hobby plan)
+with a [Neon](https://neon.com) PostgreSQL database and a private
+[Vercel Blob](https://vercel.com/docs/vercel-blob) store for resumes.
+
+1. Import this GitHub repository in Vercel (**Add New... > Project**).
+2. Before the first deploy, add one environment variable:
+   `ACCESS_TOKEN_SECRET`, a long random string (see step 3 of the setup).
+3. In the project's **Storage** tab, create a **Neon** Postgres database and
+   connect it. This adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+4. In the same tab, create a **Blob** store with access set to **Private**
+   and connect it. This adds `BLOB_STORE_ID`.
+5. Redeploy. `vercel.json` tells Vercel to run the `vercel-build` script,
+   which runs `prisma migrate deploy` to
+   create the tables, then builds the app.
+
+How the code adapts:
+
+- `lib/resumeStorage.ts` uses Vercel Blob when `BLOB_STORE_ID` (or
+  `BLOB_READ_WRITE_TOKEN`) is set, and the local `uploads/` folder otherwise.
+  Serverless hosting deletes files written to disk, so a folder would not work
+  online.
+- `prisma.config.ts` uses the direct (unpooled) database address for
+  migrations when one exists.
+- Vercel limits a request to about 4.5 MB, so online the largest resume that
+  fits is a little over 4 MB. The form shows a clear message if a file is
+  too large for the server.
 
 ## Security notes
 
@@ -181,5 +230,6 @@ uploads/                            Uploaded resumes (local only, gitignored)
   signature, and saved under a random name. The applicant's file name is
   only stored as text for display.
 - `.env`, `uploads/` and generated files are in `.gitignore`.
-- For a real deployment, resumes should go to a private cloud storage
-  bucket instead of a local folder.
+- Online, resumes are kept in a **private** Vercel Blob store. Files there
+  have no public link: the only way to download one is through our resume
+  route, which checks the access cookie first.
