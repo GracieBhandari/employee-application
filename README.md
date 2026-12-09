@@ -13,6 +13,17 @@ their First Name + Last Name + Date of Birth.
 | --- | --- | --- | --- |
 | ![Form with validation errors](docs/screenshots/validation-errors.png) | ![Confirmation page with application ID](docs/screenshots/confirmation.png) | ![Read-only application details](docs/screenshots/application-details.png) | ![Form on a phone](docs/screenshots/mobile.png) |
 
+## Project guides
+
+Three PDF guides that explain this project in depth, checked against the code
+at commit `97e876b`:
+
+| Guide | Pages | What it covers |
+| --- | --- | --- |
+| [Project Master Bible](docs/guides/Project_Master_Bible.pdf) | 276 | Architecture, every file explained, database, APIs, testing, security, deployment, design decisions, 60 interview questions, a rebuild checklist and the full source code |
+| [Quick Revision Guide](docs/guides/Project_Quick_Revision_Guide.pdf) | 17 | The important parts, condensed for a fast review |
+| [Interview Cheat Sheet](docs/guides/Project_Interview_Cheat_Sheet.pdf) | 11 | Talking points, short answers to likely questions and a demo order |
+
 ## Tech stack
 
 | Layer | Tools |
@@ -176,6 +187,7 @@ prisma/
   schema.prisma                     Database table definition
   migrations/                       SQL that creates the tables
 docs/screenshots/                   Images used in this README
+docs/guides/                        PDF guides to the project (see above)
 scripts/test-db.ts                  Database connection check
 tests/
   unit/                             Small, fast tests of single functions
